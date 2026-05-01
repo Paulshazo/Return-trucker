@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Return Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface2: #f0f2f5;
+    --surface3: #e4e7ed;
+    --border: rgba(0,0,0,0.09);
+    --border2: rgba(0,0,0,0.15);
+    --text: #1a1d24;
+    --text2: #6b7280;
+    --text3: #9ca3af;
+    --accent: #3b7ef4;
+    --accent2: #2560d0;
+    --green: #16a870;
+    --amber: #d97706;
+    --red: #dc3545;
+    --purple: #7c3aed;
+    --teal: #0d9488;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .topbar-divider { width: 1px; height: 22px; background: var(--border2); }
+  .topbar-nav {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+  }
+  .nav-btn {
+    padding: 5px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { background: var(--surface3); color: var(--text); }
+  .nav-btn.active { background: var(--surface3); color: var(--text); font-weight: 500; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .badge-count {
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 10px;
+    padding: 2px 7px;
+    font-family: var(--mono);
+  }
+
+  /* ── SYNC STATUS ── */
+  .sync-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+  .sync-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--text3);
+    transition: background 0.3s;
+  }
+  .sync-dot.synced { background: var(--green); }
+  .sync-dot.syncing { background: var(--amber); animation: pulse 1s infinite; }
+  .sync-dot.error { background: var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 28px 28px 60px;
+  }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+  }
+  .page-title { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .add-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .add-btn:hover { background: var(--accent2); }
+  .add-btn span { font-size: 18px; font-weight: 300; line-height: 1; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 12px 12px 0 0;
+  }
+  .kpi.blue::before { background: var(--accent); }
+  .kpi.green::before { background: var(--green); }
+  .kpi.amber::before { background: var(--amber); }
+  .kpi.red::before { background: var(--red); }
+  .kpi.purple::before { background: var(--purple); }
+  .kpi-label { font-size: 11px; font-weight: 500; color: var(--text3); letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px; }
+  .kpi-val { font-size: 28px; font-weight: 600; font-family: var(--mono); letter-spacing: -1px; }
+  .kpi.blue .kpi-val { color: var(--accent); }
+  .kpi.green .kpi-val { color: var(--green); }
+  .kpi.amber .kpi-val { color: var(--amber); }
+  .kpi.red .kpi-val { color: var(--red); }
+  .kpi.purple .kpi-val { color: var(--purple); }
+  .kpi-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+  }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    font-size: 14px;
+    pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px 8px 36px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input::placeholder { color: var(--text3); }
+  .search-input:focus { border-color: var(--accent); }
+  .filter-select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .filter-select:focus { border-color: var(--accent); }
+  .filter-count {
+    font-size: 12px;
+    color: var(--text2);
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: var(--surface2);
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s;
+  }
+  thead th:hover { color: var(--text2); }
+  thead th.sort-asc::after { content: ' ↑'; color: var(--accent); }
+  thead th.sort-desc::after { content: ' ↓'; color: var(--accent); }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+    cursor: pointer;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  td {
+    padding: 11px 16px;
+    font-size: 13px;
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .td-nr {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+    width: 54px;
+  }
+  .td-so {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .td-date { color: var(--text2); font-size: 12px; white-space: nowrap; }
+  .td-comment {
+    color: var(--text2);
+    font-size: 12px;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .td-creator {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text3);
+  }
+
+  /* ── STATUS BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 5px;
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+  .badge-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+  .badge-cs-wip { background: rgba(59,126,244,0.12); color: #1d5fd4; }
+  .badge-cs-wip .badge-dot { background: var(--accent); }
+  .badge-completed { background: rgba(22,168,112,0.12); color: #0e7a52; }
+  .badge-completed .badge-dot { background: var(--green); }
+  .badge-cstm-reply { background: rgba(217,119,6,0.12); color: #a05c04; }
+  .badge-cstm-reply .badge-dot { background: var(--amber); }
+  .badge-unsolved { background: rgba(220,53,69,0.12); color: #b02030; }
+  .badge-unsolved .badge-dot { background: var(--red); }
+  .badge-wh-resp { background: rgba(124,58,237,0.12); color: #5b21b6; }
+  .badge-wh-resp .badge-dot { background: var(--purple); }
+  .badge-scp { background: rgba(13,148,136,0.12); color: #0a7268; }
+  .badge-scp .badge-dot { background: var(--teal); }
+  .badge-default { background: var(--surface3); color: var(--text3); }
+  .badge-default .badge-dot { background: var(--text3); }
+
+  /* ── COUNTRY FLAG ── */
+  .country-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--mono);
+    background: var(--surface3);
+    color: var(--text2);
+    border-radius: 4px;
+    padding: 2px 7px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── PAGINATION ── */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .pg-info { font-size: 12px; color: var(--text3); }
+  .pg-btns { display: flex; gap: 4px; }
+  .pg-btn {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text2);
+    font-size: 13px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .pg-btn:hover:not(:disabled) { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .pg-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    position: relative;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .modal-title { font-size: 17px; font-weight: 600; }
+  .modal-close {
+    width: 30px; height: 30px;
+    background: var(--surface3);
+    border: none;
+    border-radius: 6px;
+    color: var(--text2);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .modal-close:hover { background: var(--border2); color: var(--text); }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .modal-grid.full { grid-template-columns: 1fr; }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+  .field-val {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: var(--text);
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+  }
+  .field-val.mono { font-family: var(--mono); font-size: 12px; }
+  .field-val.comments { align-items: flex-start; min-height: 80px; white-space: pre-wrap; font-size: 12px; color: var(--text2); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+  .btn-secondary {
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { background: var(--border2); color: var(--text); }
+  .btn-danger {
+    background: rgba(220,53,69,0.1);
+    border: 1px solid rgba(220,53,69,0.3);
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    color: var(--red);
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-danger:hover { background: rgba(220,53,69,0.2); }
+
+  /* ── ADD FORM ── */
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select option { background: var(--surface2); }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-size: 14px; }
+
+  /* ── TOASTS ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: var(--green); color: #fff; }
+  .toast.error { background: var(--red); color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">↩</div>
+    Return Tracker
+  </div>
+  <div class="topbar-divider"></div>
+  <div class="topbar-nav">
+    <button class="nav-btn active" onclick="showTab('active')">Aktiva</button>
+    <button class="nav-btn" onclick="showTab('completed')">Avslutade</button>
+    <button class="nav-btn" onclick="showTab('all')">Alla</button>
+  </div>
+  <div class="topbar-right">
+    <div class="sync-indicator">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">–</span>
+    </div>
+    <span class="badge-count" id="total-badge">0</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Returer</div>
+      <div class="page-sub">Hantera och följ upp kundreturer</div>
+    </div>
+    <button class="add-btn" onclick="openAddModal()">
+      <span>+</span> Ny retur
+    </button>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi blue">
+      <div class="kpi-label">Totalt</div>
+      <div class="kpi-val" id="kpi-total">–</div>
+      <div class="kpi-sub">alla poster</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">CS WIP</div>
+      <div class="kpi-val" id="kpi-wip">–</div>
+      <div class="kpi-sub">pågående</div>
+    </div>
+    <div class="kpi purple">
+      <div class="kpi-label">Väntar svar</div>
+      <div class="kpi-val" id="kpi-reply">–</div>
+      <div class="kpi-sub">kundåtgärd krävs</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Avslutade</div>
+      <div class="kpi-val" id="kpi-done">–</div>
+      <div class="kpi-sub">arkiverade</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Olösta</div>
+      <div class="kpi-val" id="kpi-unsolved">–</div>
+      <div class="kpi-sub">kräver åtgärd</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" type="text" id="search" placeholder="Sök på SO-nr, spårningsnr, kommentar..." oninput="applyFilters()">
+    </div>
+    <select class="filter-select" id="filter-status" onchange="applyFilters()">
+      <option value="">Alla statusar</option>
+      <option value="cs wip">CS WIP</option>
+      <option value="completed cs">Completed CS</option>
+      <option value="completed & archived">Completed & Archived</option>
+      <option value="cstm reply needed">Cstm Reply Needed</option>
+      <option value="unsolved/no cstm reply">Unsolved</option>
+      <option value="warehouse responded">Warehouse Responded</option>
+      <option value="scp reply needed">SCP Reply Needed</option>
+    </select>
+    <select class="filter-select" id="filter-country" onchange="applyFilters()">
+      <option value="">Alla länder</option>
+      <option value="SE">🇸🇪 Sverige</option>
+      <option value="FI">🇫🇮 Finland</option>
+      <option value="DK">🇩🇰 Danmark</option>
+      <option value="NO">🇳🇴 Norge</option>
+    </select>
+    <select class="filter-select" id="sort-by" onchange="applyFilters()">
+      <option value="nr-desc">Nr ↓ (nyast)</option>
+      <option value="nr-asc">Nr ↑ (äldst)</option>
+      <option value="date-asc">Datum ↑</option>
+      <option value="date-desc">Datum ↓</option>
+    </select>
+    <span class="filter-count" id="result-count"></span>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-nr">Nr</th>
+          <th>Status</th>
+          <th>Skapad av</th>
+          <th>Datum</th>
+          <th>SO / Spårning</th>
+          <th>CR-nummer</th>
+          <th>Kvant.</th>
+          <th>IBS-kod</th>
+          <th>Land</th>
+          <th>Kommentar</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        <tr><td colspan="10"><div class="empty"><div class="empty-icon">⟳</div><div class="empty-text">Ansluter till databasen...</div></div></td></tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <span class="pg-info" id="pg-info">–</span>
+      <div class="pg-btns" id="pg-btns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW MODAL -->
+<div class="modal-overlay" id="view-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Retur #–</div>
+      <button class="modal-close" onclick="closeModal('view-modal')">✕</button>
+    </div>
+    <div class="modal-grid">
+      <div class="field-group">
+        <div class="field-label">Status</div>
+        <div class="field-val" id="m-status">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Land</div>
+        <div class="field-val" id="m-country">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Skapad av</div>
+        <div class="field-val mono" id="m-creator">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Datum</div>
+        <div class="field-val" id="m-date">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Försäljningsorder (SO)</div>
+        <div class="field-val mono" id="m-so">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Spårningsnummer</div>
+        <div class="field-val mono" id="m-track">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">CR-nummer</div>
+        <div class="field-val mono" id="m-cr">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Nytt CR-nummer</div>
+        <div class="field-val mono" id="m-newcr">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Kvantitet</div>
+        <div class="field-val mono" id="m-qty">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">IBS-kod</div>
+        <div class="field-val mono" id="m-ibs">–</div>
+      </div>
+    </div>
+    <div class="modal-grid full" style="margin-top:16px">
+      <div class="field-group">
+        <div class="field-label">Kommentar (Lager)</div>
+        <div class="field-val comments" id="m-comment">–</div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Kommentar 2 (CS)</div>
+        <div class="field-val comments" id="m-comment2">–</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-danger" onclick="deleteFromView()">Radera</button>
+      <button class="btn-secondary" onclick="closeModal('view-modal')">Stäng</button>
+      <button class="add-btn" onclick="editFromView()">Redigera</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="add-modal-title">Ny retur</div>
+      <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+    </div>
+    <div class="modal-grid">
+      <div class="field-group">
+        <div class="field-label">Status</div>
+        <select class="form-select" id="f-status">
+          <option value="">– välj –</option>
+          <option value="CS WIP">CS WIP</option>
+          <option value="Completed CS">Completed CS</option>
+          <option value="Completed & archived">Completed & archived</option>
+          <option value="Cstm Reply Needed">Cstm Reply Needed</option>
+          <option value="Unsolved/No Cstm Reply">Unsolved/No Cstm Reply</option>
+          <option value="Warehouse responded">Warehouse responded</option>
+          <option value="SCP Reply Needed">SCP Reply Needed</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Land</div>
+        <select class="form-select" id="f-country">
+          <option value="">– välj –</option>
+          <option value="SE">SE – Sverige</option>
+          <option value="FI">FI – Finland</option>
+          <option value="DK">DK – Danmark</option>
+          <option value="NO">NO – Norge</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Skapad av (användarid)</div>
+        <input class="form-input" type="text" id="f-creator" placeholder="t.ex. SESHAZPA">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Datum tillagd</div>
+        <input class="form-input" type="date" id="f-date">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Försäljningsorder (SO)</div>
+        <input class="form-input" type="text" id="f-so" placeholder="t.ex. 1050712354">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Spårningsnummer</div>
+        <input class="form-input" type="text" id="f-track" placeholder="t.ex. BPR 340513575">
+      </div>
+      <div class="field-group">
+        <div class="field-label">CR-nummer</div>
+        <input class="form-input" type="text" id="f-cr" placeholder="t.ex. 1050711934">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Kvantitet</div>
+        <input class="form-input" type="text" id="f-qty" placeholder="t.ex. 1">
+      </div>
+      <div class="field-group">
+        <div class="field-label">IBS-kod</div>
+        <input class="form-input" type="text" id="f-ibs" placeholder="t.ex. 12313138">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Leverantörens artikelnr</div>
+        <input class="form-input" type="text" id="f-supplier-nr" placeholder="valfritt">
+      </div>
+    </div>
+    <div class="modal-grid full" style="margin-top:16px">
+      <div class="field-group">
+        <div class="field-label">Kommentar (Lager)</div>
+        <textarea class="form-textarea" id="f-comment" placeholder="Beskriv returorsaken..."></textarea>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Kommentar 2 (CS)</div>
+        <textarea class="form-textarea" id="f-comment2" placeholder="CS-instruktioner..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('add-modal')">Avbryt</button>
+      <button class="add-btn" onclick="saveEntry()" id="save-btn">Spara</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SUPABASE CONFIG ──
+const SUPABASE_URL = 'https://fdbhrkoihimixghmmhec.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZkYmhya29paGltaXhnaG1taGVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2NDM4OTEsImV4cCI6MjA5MzIxOTg5MX0.kwEEOBS1tkaPex6pV9yS6O9Cz2G811hXw0IeBrnCDtE';
+const HEADERS = {
+  'apikey': SUPABASE_KEY,
+  'Authorization': `Bearer ${SUPABASE_KEY}`,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+// ── STATE ──
+let allData = [];
+let filteredData = [];
+let currentTab = 'active';
+let currentPage = 1;
+const PAGE_SIZE = 15;
+let editingId = null;   // Supabase row id
+let viewingId = null;
+
+// ── SYNC UI ──
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  dot.className = 'sync-dot ' + state;
+  lbl.textContent = label;
+}
+
+// ── API HELPERS ──
+async function dbFetch(path, options = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: HEADERS,
+    ...options
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function loadData() {
+  setSyncStatus('syncing', 'Laddar...');
+  try {
+    const data = await dbFetch('returns?order=nr.desc&select=*');
+    allData = data || [];
+    setSyncStatus('synced', 'Synkad');
+    applyFilters();
+    updateKPIs();
+  } catch (e) {
+    setSyncStatus('error', 'Fel');
+    showToast('Kunde inte ansluta till databasen', 'error');
+    console.error(e);
+  }
+}
+
+async function insertRow(entry) {
+  setSyncStatus('syncing', 'Sparar...');
+  try {
+    const result = await dbFetch('returns', {
+      method: 'POST',
+      body: JSON.stringify(entry)
+    });
+    setSyncStatus('synced', 'Synkad');
+    return result ? result[0] : null;
+  } catch (e) {
+    setSyncStatus('error', 'Fel');
+    throw e;
+  }
+}
+
+async function updateRow(id, entry) {
+  setSyncStatus('syncing', 'Sparar...');
+  try {
+    const result = await dbFetch(`returns?id=eq.${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(entry)
+    });
+    setSyncStatus('synced', 'Synkad');
+    return result ? result[0] : null;
+  } catch (e) {
+    setSyncStatus('error', 'Fel');
+    throw e;
+  }
+}
+
+async function deleteRow(id) {
+  setSyncStatus('syncing', 'Raderar...');
+  try {
+    await dbFetch(`returns?id=eq.${id}`, { method: 'DELETE' });
+    setSyncStatus('synced', 'Synkad');
+  } catch (e) {
+    setSyncStatus('error', 'Fel');
+    throw e;
+  }
+}
+
+// ── HELPERS ──
+function statusClass(s) {
+  if (!s) return 'badge-default';
+  const l = s.toLowerCase();
+  if (l.includes('cs wip')) return 'badge-cs-wip';
+  if (l.includes('completed & archived') || l.includes('completed cs')) return 'badge-completed';
+  if (l.includes('cstm reply')) return 'badge-cstm-reply';
+  if (l.includes('unsolved')) return 'badge-unsolved';
+  if (l.includes('warehouse')) return 'badge-wh-resp';
+  if (l.includes('scp')) return 'badge-scp';
+  return 'badge-default';
+}
+
+function statusLabel(s) {
+  if (!s) return '–';
+  const map = {
+    'cs wip': 'CS WIP',
+    'completed cs': 'Completed CS',
+    'completed & archived': 'Archived',
+    'cstm reply needed': 'Väntar svar',
+    'unsolved/no cstm reply': 'Olöst',
+    'warehouse responded': 'Lager svarade',
+    'scp reply needed': 'SCP Reply',
+  };
+  return map[s.toLowerCase()] || s;
+}
+
+function fmtDate(d) {
+  if (!d) return '–';
+  try {
+    return new Date(d).toLocaleDateString('sv-SE', {year:'numeric',month:'2-digit',day:'2-digit'});
+  } catch { return d; }
+}
+
+function isCompleted(row) {
+  return (row.status || '').toLowerCase().includes('archived');
+}
+
+// ── TABS ──
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['active','completed','all'][i] === tab);
+  });
+  currentPage = 1;
+  applyFilters();
+}
+
+// ── FILTERS ──
+function applyFilters() {
+  const search = document.getElementById('search').value.toLowerCase();
+  const statusF = document.getElementById('filter-status').value.toLowerCase();
+  const countryF = document.getElementById('filter-country').value.toUpperCase();
+  const sortBy = document.getElementById('sort-by').value;
+
+  let data = allData.filter(r => {
+    if (currentTab === 'active' && isCompleted(r)) return false;
+    if (currentTab === 'completed' && !isCompleted(r)) return false;
+    if (statusF && !(r.status||'').toLowerCase().includes(statusF)) return false;
+    if (countryF && (r.country||'').toUpperCase() !== countryF) return false;
+    if (search) {
+      const haystack = [r.nr,r.so,r.track,r.cr,r.ibs,r.comment,r.comment2,r.creator,r.country].join(' ').toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
+    return true;
+  });
+
+  data.sort((a,b) => {
+    if (sortBy === 'nr-asc') return (a.nr||0) - (b.nr||0);
+    if (sortBy === 'nr-desc') return (b.nr||0) - (a.nr||0);
+    if (sortBy === 'date-asc') return (a.date||'').localeCompare(b.date||'');
+    if (sortBy === 'date-desc') return (b.date||'').localeCompare(a.date||'');
+    return (b.nr||0) - (a.nr||0);
+  });
+
+  filteredData = data;
+  document.getElementById('result-count').textContent = `${data.length} poster`;
+  currentPage = 1;
+  renderTable();
+}
+
+// ── KPIs ──
+function updateKPIs() {
+  const total = allData.length;
+  const wip = allData.filter(r => (r.status||'').toLowerCase().includes('cs wip')).length;
+  const reply = allData.filter(r => (r.status||'').toLowerCase().includes('cstm reply')).length;
+  const done = allData.filter(r => (r.status||'').toLowerCase().includes('archived')).length;
+  const unsolved = allData.filter(r => (r.status||'').toLowerCase().includes('unsolved')).length;
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-wip').textContent = wip;
+  document.getElementById('kpi-reply').textContent = reply;
+  document.getElementById('kpi-done').textContent = done;
+  document.getElementById('kpi-unsolved').textContent = unsolved;
+  document.getElementById('total-badge').textContent = total;
+}
+
+// ── TABLE ──
+function renderTable() {
+  const tbody = document.getElementById('table-body');
+  const total = filteredData.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageData = filteredData.slice(start, start + PAGE_SIZE);
+
+  if (pageData.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty"><div class="empty-icon">⊘</div><div class="empty-text">Inga poster matchade filtret</div></div></td></tr>`;
+  } else {
+    tbody.innerHTML = pageData.map(r => {
+      return `<tr onclick="viewRow('${r.id}')">
+        <td class="td-nr">${r.nr}</td>
+        <td><span class="badge ${statusClass(r.status)}"><span class="badge-dot"></span>${statusLabel(r.status)}</span></td>
+        <td class="td-creator">${r.creator||'–'}</td>
+        <td class="td-date">${fmtDate(r.date)}</td>
+        <td class="td-so">${r.so || r.track || '–'}</td>
+        <td class="td-so" style="color:var(--teal)">${r.cr||'–'}</td>
+        <td style="text-align:center;font-family:var(--mono);font-size:12px">${r.qty||'–'}</td>
+        <td style="font-family:var(--mono);font-size:11px;color:var(--text3)">${r.ibs||'–'}</td>
+        <td><span class="country-pill">${r.country||'–'}</span></td>
+        <td class="td-comment">${r.comment||r.comment2||'–'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('pg-info').textContent = `Visar ${Math.min(start+1,total)}–${Math.min(start+PAGE_SIZE,total)} av ${total}`;
+  renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+  const btns = document.getElementById('pg-btns');
+  let html = `<button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage<=1?'disabled':''}>‹</button>`;
+  const pages = [];
+  for (let p = 1; p <= totalPages; p++) {
+    if (p === 1 || p === totalPages || (p >= currentPage-1 && p <= currentPage+1)) pages.push(p);
+    else if (pages[pages.length-1] !== '…') pages.push('…');
+  }
+  pages.forEach(p => {
+    if (p === '…') html += `<button class="pg-btn" disabled>…</button>`;
+    else html += `<button class="pg-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+  });
+  html += `<button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage>=totalPages?'disabled':''}>›</button>`;
+  btns.innerHTML = html;
+}
+
+function goPage(p) {
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / PAGE_SIZE));
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTable();
+}
+
+// ── VIEW MODAL ──
+function viewRow(id) {
+  viewingId = id;
+  const r = allData.find(x => String(x.id) === String(id));
+  if (!r) return;
+  document.getElementById('modal-title').textContent = `Retur #${r.nr}`;
+  document.getElementById('m-status').innerHTML = `<span class="badge ${statusClass(r.status)}"><span class="badge-dot"></span>${statusLabel(r.status)}</span>`;
+  document.getElementById('m-country').innerHTML = `<span class="country-pill">${r.country||'–'}</span>`;
+  document.getElementById('m-creator').textContent = r.creator||'–';
+  document.getElementById('m-date').textContent = fmtDate(r.date);
+  document.getElementById('m-so').textContent = r.so||'–';
+  document.getElementById('m-track').textContent = r.track||'–';
+  document.getElementById('m-cr').textContent = r.cr||'–';
+  document.getElementById('m-newcr').textContent = r.newcr||'–';
+  document.getElementById('m-qty').textContent = r.qty||'–';
+  document.getElementById('m-ibs').textContent = r.ibs||'–';
+  document.getElementById('m-comment').textContent = r.comment||'–';
+  document.getElementById('m-comment2').textContent = r.comment2||'–';
+  document.getElementById('view-modal').classList.add('open');
+}
+
+function editFromView() {
+  closeModal('view-modal');
+  openAddModal(viewingId);
+}
+
+async function deleteFromView() {
+  if (!confirm('Är du säker på att du vill radera denna retur?')) return;
+  closeModal('view-modal');
+  try {
+    await deleteRow(viewingId);
+    allData = allData.filter(r => String(r.id) !== String(viewingId));
+    applyFilters();
+    updateKPIs();
+    showToast('✓ Retur raderad', 'success');
+  } catch(e) {
+    showToast('Fel vid radering', 'error');
+  }
+}
+
+// ── ADD / EDIT MODAL ──
+function openAddModal(editId = null) {
+  editingId = editId;
+  const isEdit = editId !== null;
+  document.getElementById('add-modal-title').textContent = isEdit ? `Redigera retur` : 'Ny retur';
+  document.getElementById('save-btn').textContent = isEdit ? 'Spara ändringar' : 'Spara';
+
+  const fields = ['f-status','f-country','f-creator','f-date','f-so','f-track','f-cr','f-qty','f-ibs','f-supplier-nr','f-comment','f-comment2'];
+
+  if (isEdit) {
+    const r = allData.find(x => String(x.id) === String(editId));
+    if (r) {
+      document.getElementById('f-status').value = r.status||'';
+      document.getElementById('f-country').value = r.country||'';
+      document.getElementById('f-creator').value = r.creator||'';
+      document.getElementById('f-date').value = r.date||'';
+      document.getElementById('f-so').value = r.so||'';
+      document.getElementById('f-track').value = r.track||'';
+      document.getElementById('f-cr').value = r.cr||'';
+      document.getElementById('f-qty').value = r.qty||'';
+      document.getElementById('f-ibs').value = r.ibs||'';
+      document.getElementById('f-supplier-nr').value = r.supplier||'';
+      document.getElementById('f-comment').value = r.comment||'';
+      document.getElementById('f-comment2').value = r.comment2||'';
+    }
+  } else {
+    fields.forEach(id => {
+      const el = document.getElementById(id);
+      if (el.tagName === 'SELECT') el.value = '';
+      else el.value = '';
+    });
+    document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  }
+  document.getElementById('add-modal').classList.add('open');
+}
+
+async function saveEntry() {
+  const maxNr = allData.length > 0 ? Math.max(...allData.map(r => r.nr || 0)) : 0;
+  const entry = {
+    nr: editingId !== null ? allData.find(r => String(r.id) === String(editingId))?.nr : maxNr + 1,
+    status: document.getElementById('f-status').value,
+    creator: document.getElementById('f-creator').value,
+    date: document.getElementById('f-date').value || null,
+    so: document.getElementById('f-so').value,
+    track: document.getElementById('f-track').value,
+    cr: document.getElementById('f-cr').value,
+    newcr: '',
+    qty: document.getElementById('f-qty').value,
+    ibs: document.getElementById('f-ibs').value,
+    supplier: document.getElementById('f-supplier-nr').value,
+    country: document.getElementById('f-country').value,
+    comment: document.getElementById('f-comment').value,
+    comment2: document.getElementById('f-comment2').value,
+  };
+
+  const btn = document.getElementById('save-btn');
+  btn.textContent = 'Sparar...';
+  btn.disabled = true;
+
+  try {
+    if (editingId !== null) {
+      const updated = await updateRow(editingId, entry);
+      const idx = allData.findIndex(r => String(r.id) === String(editingId));
+      if (idx !== -1) allData[idx] = { ...allData[idx], ...entry };
+      showToast('✓ Retur uppdaterad', 'success');
+    } else {
+      const created = await insertRow(entry);
+      if (created) allData.unshift(created);
+      else allData.unshift(entry);
+      showToast('✓ Ny retur tillagd', 'success');
+    }
+    closeModal('add-modal');
+    applyFilters();
+    updateKPIs();
+  } catch(e) {
+    showToast('Fel vid sparning — kontrollera Supabase-tabellen', 'error');
+    console.error(e);
+  } finally {
+    btn.textContent = editingId ? 'Spara ändringar' : 'Spara';
+    btn.disabled = false;
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type}`;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ── INIT ──
+loadData();
+</script>
+</body>
+</html>
